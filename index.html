@@ -101,6 +101,8 @@ td.z{color:var(--ln)}
 .urow{padding:12px 0;border-bottom:1px solid var(--ln)}.urow:last-child{border-bottom:0}.urow .row{margin-top:8px}
 nav{max-width:100%;overflow-x:auto}
 .teambar{display:flex;align-items:center;gap:10px;margin:12px 0 0}.teambar span{font:700 13px/1 Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}.teambar select{font-weight:700;flex:1;max-width:320px}.teambar b{font:700 22px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tobar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#4a3a0c,#2b2208);border:1px solid var(--gl);box-shadow:0 6px 22px rgba(255,197,61,.18)}.tobar span{font:700 18px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gl)}.tobar b{font:700 44px/1 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.btn.to{border-color:var(--gl);color:var(--gl)}
 .lg{max-width:400px;margin:40px auto}
 .lg .brand{justify-content:center}.err{color:var(--neg);min-height:1.4em;margin:6px 0}.qr{width:200px;height:200px;background:#fff;padding:8px;border-radius:8px;display:block;margin:10px auto}
 @media print{header,.noprint{display:none!important}:root{--bg:#fff;--bg2:#fff;--sf:#fff;--sf2:#fff;--ink:#111;--mut:#555;--ln:#ccc;--gt:#fff3d6;--blt:#eee}body{background:#fff!important;color:#111}.card{box-shadow:none;background:#fff}h2{color:#111}}
@@ -207,8 +209,8 @@ function VM(){
  const cnt=id=>m.events.filter(e=>e.p===id).length;
  const pt=PT(m,true),co=court(m),on=m.squad.filter(p=>co.includes(p.id)),bn=m.squad.filter(p=>!co.includes(p.id));
  const TILE=(p,z)=>`<button class="pl" data-a="sel" data-v="${p.id}" data-z="${z}"><span class="no">${esc(p.no||"–")}</span><span class="nm">${esc(p.name)}<small>${cnt(p.id)} hendelser · <span data-pt="${p.id}">${fmt(pt[p.id]||0)}</span></small></span></button>`;
- let h=`<div class="board"><div class="bhead"><span class="ph">${PH[m.phase]}</span><span>${esc(tname())}</span></div><div class="bmain" aria-label="Stilling"><div class="team home">${LG("sm")}<small>Urædd</small><b>${goals(m)}</b></div><div class="mid"><div class="clock"><span id="clk">${fmt(cur(m))}</span><small id="ot">${otx(m)}</small></div><div class="len">2 × ${m.len||30} min</div></div><div class="team"><small>${esc(m.opp||"Motstander")}</small><b>${oppG(m)}</b></div></div></div>
- <div class="card" style="margin-top:0"> <div class="row" style="margin-top:10px"><button class="btn og" data-a="oppg">+ Mål til ${esc(m.opp||"motstander")}</button><button class="btn" data-a="swap">⇄ Bytte</button>${PB(m)}${m.phase==="h1"||m.phase==="h2"?`<button class="btn" data-a="clock">${m.running?"Pause klokka":"Start klokka"}</button>`:""}<button class="btn" data-a="undo" ${m.events.length?"":"disabled"}>Angre siste</button></div></div>
+ let h=`<div class="board"><div class="bhead"><span class="ph">${PH[m.phase]}</span><span>${esc(tname())}</span></div><div class="bmain" aria-label="Stilling"><div class="team home">${LG("sm")}<small>Urædd</small><b>${goals(m)}</b></div><div class="mid"><div class="clock"><span id="clk">${fmt(cur(m))}</span><small id="ot">${otx(m)}</small></div><div class="len">2 × ${m.len||30} min</div></div><div class="team"><small>${esc(m.opp||"Motstander")}</small><b>${oppG(m)}</b></div></div></div>${m.to?`<div class="tobar" role="status"><span>⏱ Time-out</span><b id="tocd">${fmt(Math.max(0,m.to-Date.now()))}</b><button class="btn pr" data-a="toend">Start igjen nå</button></div>`:""}
+ <div class="card" style="margin-top:0"> <div class="row" style="margin-top:10px"><button class="btn og" data-a="oppg">+ Mål til ${esc(m.opp||"motstander")}</button><button class="btn" data-a="swap">⇄ Bytte</button>${m.running&&!m.to&&(m.phase==="h1"||m.phase==="h2")?`<button class="btn to" data-a="to">⏱ Time-out</button>`:""}${PB(m)}${(m.phase==="h1"||m.phase==="h2")&&!m.to?`<button class="btn" data-a="clock">${m.running?"Pause klokka":"Start klokka"}</button>`:""}<button class="btn" data-a="undo" ${m.events.length?"":"disabled"}>Angre siste</button></div></div>
  <p class="muted" style="margin:6px 0 0;font-size:14px">Tips: hold inne og dra en spiller over en annen (benk ↔ bane) for å bytte.</p><h2>På banen (${on.length} av ${m.len===20?6:7})</h2><div class="grid">${on.map(p=>TILE(p,"on")).join("")}</div><h2>Benk (${bn.length})</h2><div class="grid">${bn.map(p=>TILE(p,"bn")).join("")}</div>`;
  h+=`<h2>Registrerte hendelser</h2>`+(m.events.length?`<ul class="tl live">${m.events.map((e,i)=>({e,i})).reverse().map(({e,i})=>`<li class="${isG(e.e)?"g":KIND[e.e]}"><time>${fmt(e.t)}</time><b class="code ${KIND[e.e]}">${esc(T(e.e).c)}</b><span>${esc(pn(m,e.p))}<em>${esc(T(e.e).n)}</em></span><button class="btn dg" data-a="dele" data-v="${i}" aria-label="Slett hendelse">Slett</button></li>`).join("")}</ul>`:'<div class="card muted">Ingen hendelser ennå. Trykk på en spiller for å registrere.</div>');
  h+=(m.subs&&m.subs.length?`<h2>Bytter</h2><ul class="tl live">${m.subs.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<li class="sub"><time>${fmt(x.t)}</time><b class="code">⇄</b><span>${esc(pn(m,x.o))} ut<em>${esc(pn(m,x.i))} inn</em></span><button class="btn dg" data-a="dels" data-v="${i}">Slett</button></li>`).join("")}</ul>`:"");
@@ -230,7 +232,7 @@ function VR1(){
  if(!L.length)return `<h2>Rapport</h2><div class="card muted">Ingen ferdige kamper ennå. Rapporten dukker opp her når du avslutter en kamp.</div>`;
  const m=L.find(x=>x.id===rep)||L[L.length-1];
  const mk=m.marks||{},tot=mk.h2s>0?m.elapsed:(mk.h1e||0)+m.elapsed;
- const ev=[...m.events.map(e=>({...e,h:e.h||1})),...(m.subs||[]).map(x=>({sub:1,out:x.o,inn:x.i,h:x.h,t:x.t})),...[["h1s","Start 1. omgang",1,-1],["h1e","Slutt 1. omgang",1,9e12],["h2s","Start 2. omgang",2,-1],["h2e","Slutt 2. omgang",2,9e12]].filter(x=>mk[x[0]]!==undefined).map(x=>({mark:x[1],h:x[2],t:x[3],tm:mk[x[0]]}))].sort((a,b)=>(a.h-b.h)||(a.t-b.t));
+ const ev=[...m.events.map(e=>({...e,h:e.h||1})),...(m.subs||[]).map(x=>({sub:1,out:x.o,inn:x.i,h:x.h,t:x.t})),...(m.tos||[]).map(x=>({mark:"Time-out",h:x.h,t:x.t,tm:x.t})),...[["h1s","Start 1. omgang",1,-1],["h1e","Slutt 1. omgang",1,9e12],["h2s","Start 2. omgang",2,-1],["h2e","Slutt 2. omgang",2,9e12]].filter(x=>mk[x[0]]!==undefined).map(x=>({mark:x[1],h:x[2],t:x[3],tm:mk[x[0]]}))].sort((a,b)=>(a.h-b.h)||(a.t-b.t));
  let sa=0,sb=0;ev.forEach(e=>{if(e.mark||e.sub)return;if(e.e==="_opp"){sb++;e.sc=sa+"–"+sb}else if(isG(e.e)){sa++;e.sc=sa+"–"+sb}});
  return `<h2>Rapport</h2><div class="card"><div class="row noprint"><select id="rsel">${L.slice().reverse().map(x=>`<option value="${x.id}" ${x.id===m.id?"selected":""}>${esc(x.date)} · Urædd – ${esc(x.opp||"motstander")}</option>`).join("")}</select><button class="btn" data-a="print">Skriv ut</button><button class="btn dg" data-a="delr" data-v="${m.id}">${arm?"Trykk igjen for å slette":"Slett rapport"}</button></div>
  <div style="margin-top:10px"><span style="display:inline-block;vertical-align:middle;margin-right:8px">${LG("sm")}</span><b style="font-size:24px;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase">Urædd – ${esc(m.opp||"motstander")}</b> <span class="muted">${esc(tname())} · ${esc(m.date)} · ${fmt(tot)} spilt (2×${m.len||30} min) · <b>${goals(m)}–${oppG(m)}</b> (1. omgang ${hs(m,1)}, 2. omgang ${hs(m,2)}) · ${m.events.filter(e=>e.e!=="_opp").length} hendelser</span></div></div>
@@ -308,11 +310,13 @@ document.addEventListener("click",ev=>{
     if(error){umsg={t:"err",x:"Kunne ikke slette laget: "+error.message};R();return}
     if(tid===v){tid=null;db={players:[],match:null,history:[]}}
     await loadTeams();await loadMembers();umsg={t:"ok",x:"Laget og alle data for det er slettet."};R()})();return}
+ else if(a==="to"){if(m.running&&!m.to){m.elapsed=raw(m);m.running=false;m.to=Date.now()+60000;m.tos=m.tos||[];m.tos.push({t:cur(m),h:(m.phase==="h2"||m.phase==="ft")?2:1});if(navigator.vibrate)navigator.vibrate(30);save()}}
+ else if(a==="toend"){endTO(false)}
  else if(a==="undo"){const e=m.events.pop();if(e)toast("Angret "+e.e);save()}
  else if(a==="ph1"||a==="ph2"){const f=a==="ph1";m.marks[f?"h1s":"h2s"]=cur(m);m.phase=f?"h1":"h2";m.startedAt=Date.now();m.running=true;save()}
  else if(a==="pe1"||a==="pe2"||a==="end"){dlg=a}
  else if(a==="dno"){dlg=null}
- else if(a==="dyes"){const k=dlg;dlg=null;const d=cur(m);
+ else if(a==="dyes"){const k=dlg;dlg=null;m.to=null;const d=cur(m);
   if(k==="pe1"){m.marks.h1e=d;m.elapsed=LEN(m);m.running=false;m.phase="ht"}
   else{if(k==="pe2")m.marks.h2e=d;m.elapsed=d;m.running=false;m.phase="ft";db.history.push(m);rep=m.id;if(agg)agg.add(m.id);db.match=null;tab="report";toast("Kampen er lagret")}
   save()}
@@ -378,6 +382,8 @@ async function loadUsers(){
  const {data,error}=await SB.from("profiles").select("id,email,role,created_at").order("email");
  if(error){ulist=[];umsg={t:"err",x:"Kunne ikke hente brukere: "+error.message}}else ulist=data;
  await loadMembers();R()}
+function endTO(auto){const m=db.match;if(!m||!m.to)return;m.to=null;if(m.phase==="h1"||m.phase==="h2"){m.startedAt=Date.now();m.running=true}save();if(auto&&navigator.vibrate)navigator.vibrate([200,100,200]);toast(auto?"Time-out ferdig. Klokka går.":"Klokka startet")}
+setInterval(()=>{const m=db.match;if(!m||!m.to)return;const r=m.to-Date.now();if(r<=0){endTO(true);R();return}const e=document.getElementById("tocd");if(e)e.textContent=fmt(r)},250);
 const A=()=>document.getElementById("app");
 const box=h=>{A().innerHTML=`<div class="card lg"><div class="brand" style="margin-bottom:12px">${LG()}<div class="wm">Urædd<small>Håndball · kampføring</small></div></div>${h}</div>`};
 function LOGIN(msg,em){
