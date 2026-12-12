@@ -130,9 +130,11 @@ if(db.match){db.match.marks=db.match.marks||{};if(!db.match.phase)db.match.phase
 }
 const PH={pre:"Før kampen",h1:"1. omgang",ht:"Pause",h2:"2. omgang",ft:"Kampen er over"};
 const PB=m=>{const x={pre:["ph1","Start 1. omgang"],h1:["pe1","Avslutt 1. omgang"],ht:["ph2","Start 2. omgang"],h2:["pe2","Avslutt 2. omgang og kamp"],ft:["end","Avslutt kamp"]}[m.phase];return `<button class="btn ${m.phase==="ft"?"dg":"pr"}" data-a="${x[0]}">${x[1]}</button>`};
-let tab="match",sel=null,opp="",pick=null,rep=null,arm=false,dlg=null,mlen=null,stp=null,swp=null,ulist=null,umsg=null,uarm=null,uedit=null,role=null,me=null,teams=[],tid=null,members=[],rview="one",agg=null;
+let tab="match",sel=null,opp="",pick=null,rep=null,arm=false,dlg=null,mlen=null,mon=null,stp=null,swp=null,ulist=null,umsg=null,uarm=null,uedit=null,role=null,me=null,teams=[],tid=null,members=[],rview="one",agg=null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LEN=m=>(m.len||30)*60000;
+const cs=l=>(l===13||l===20)?6:7;
+const CS=m=>m.on||cs(m.len||30);
 const raw=m=>m.elapsed+(m.running?Date.now()-m.startedAt:0);
 const cap=m=>(m.phase==="pre"||m.phase==="h1")?LEN(m):(m.phase==="h2"||m.phase==="ft")?2*LEN(m):null;
 const cur=m=>{const r=raw(m),c=cap(m);return c==null?r:Math.min(r,c)};
@@ -202,8 +204,8 @@ function VM(){
   if(!pick)pick=new Set(db.players.map(p=>p.id));
   if(!stp)stp=new Set();
   return `<h2>Ny kamp</h2><div class="card"><div class="muted" style="margin-bottom:8px">Hjemmelag: <b style="color:#fff">Urædd</b></div><label class="f" for="opp">Motstander</label><input type="text" id="opp" value="${esc(opp)}" placeholder="Lagnavn" style="width:100%"></div>
-  <div class="card"><label class="f" for="mt">Kamptype</label><select id="mt">${[20,25,30].map(n=>`<option value="${n}" ${n===(mlen||db.lastLen||20)?"selected":""}>2 × ${n} min</option>`).join("")}</select></div>
-  <h2>Hvem er med?</h2><p class="muted">Velg hvem som er med, og hvem som starter på banen (${stp.size} av ${(mlen||db.lastLen||20)===20?6:7} valgt). Med 2 × 20 min er det 6 spillere på banen, med 2 × 25 og 2 × 30 min er det 7.</p><div class="grid" style="grid-template-columns:1fr">${db.players.map(p=>`<div class="chk" style="justify-content:space-between"><label class="row" style="gap:8px"><input type="checkbox" data-a="pk" data-v="${p.id}" ${pick.has(p.id)?"checked":""}><span><b>${esc(p.no||"–")}</b> ${esc(p.name)}</span></label><label class="row" style="gap:6px"><input type="checkbox" data-a="st" data-v="${p.id}" ${stp.has(p.id)?"checked":""}>Starter</label></div>`).join("")}</div>
+  <div class="card"><div class="row"><div><label class="f" for="mt">Kamptype</label><select id="mt">${[13,20,25,30].map(n=>`<option value="${n}" ${n===(mlen||db.lastLen||20)?"selected":""}>2 × ${n} min</option>`).join("")}</select></div><div><label class="f" for="mo">På banen</label><select id="mo">${[5,6,7].map(n=>`<option value="${n}" ${n===(mon||cs(mlen||db.lastLen||20))?"selected":""}>${n} spillere</option>`).join("")}</select></div></div></div>
+  <h2>Hvem er med?</h2><p class="muted">Velg hvem som er med, og hvem som starter på banen (${stp.size} av ${mon||cs(mlen||db.lastLen||20)} valgt). Standard er 6 på banen med 2 × 13 og 2 × 20 min, og 7 med 2 × 25 og 2 × 30 min. Du kan endre antallet over.</p><div class="grid" style="grid-template-columns:1fr">${db.players.map(p=>`<div class="chk" style="justify-content:space-between"><label class="row" style="gap:8px"><input type="checkbox" data-a="pk" data-v="${p.id}" ${pick.has(p.id)?"checked":""}><span><b>${esc(p.no||"–")}</b> ${esc(p.name)}</span></label><label class="row" style="gap:6px"><input type="checkbox" data-a="st" data-v="${p.id}" ${stp.has(p.id)?"checked":""}>Starter</label></div>`).join("")}</div>
   <div style="margin-top:14px"><button class="btn pr" data-a="start" ${stp.size?"":"disabled"}>Start kamp (${pick.size} spillere, ${stp.size} starter)</button></div>`;
  }
  const cnt=id=>m.events.filter(e=>e.p===id).length;
@@ -211,7 +213,7 @@ function VM(){
  const TILE=(p,z)=>`<button class="pl" data-a="sel" data-v="${p.id}" data-z="${z}"><span class="no">${esc(p.no||"–")}</span><span class="nm">${esc(p.name)}<small>${cnt(p.id)} hendelser · <span data-pt="${p.id}">${fmt(pt[p.id]||0)}</span></small></span></button>`;
  let h=`<div class="board"><div class="bhead"><span class="ph">${PH[m.phase]}</span><span>${esc(tname())}</span></div><div class="bmain" aria-label="Stilling"><div class="team home">${LG("sm")}<small>Urædd</small><b>${goals(m)}</b></div><div class="mid"><div class="clock"><span id="clk">${fmt(cur(m))}</span><small id="ot">${otx(m)}</small></div><div class="len">2 × ${m.len||30} min</div></div><div class="team"><small>${esc(m.opp||"Motstander")}</small><b>${oppG(m)}</b></div></div></div>${m.to?`<div class="tobar" role="status"><span>⏱ Time-out</span><b id="tocd">${fmt(Math.max(0,m.to-Date.now()))}</b><button class="btn pr" data-a="toend">Start igjen nå</button></div>`:""}
  <div class="card" style="margin-top:0"> <div class="row" style="margin-top:10px"><button class="btn og" data-a="oppg">+ Mål til ${esc(m.opp||"motstander")}</button><button class="btn" data-a="swap">⇄ Bytte</button>${m.running&&!m.to&&(m.phase==="h1"||m.phase==="h2")?`<button class="btn to" data-a="to">⏱ Time-out</button>`:""}${PB(m)}${(m.phase==="h1"||m.phase==="h2")&&!m.to?`<button class="btn" data-a="clock">${m.running?"Pause klokka":"Start klokka"}</button>`:""}<button class="btn" data-a="undo" ${m.events.length?"":"disabled"}>Angre siste</button></div></div>
- <p class="muted" style="margin:6px 0 0;font-size:14px">Tips: hold inne og dra en spiller over en annen (benk ↔ bane) for å bytte.</p><h2>På banen (${on.length} av ${m.len===20?6:7})</h2><div class="grid">${on.map(p=>TILE(p,"on")).join("")}</div><h2>Benk (${bn.length})</h2><div class="grid">${bn.map(p=>TILE(p,"bn")).join("")}</div>`;
+ <p class="muted" style="margin:6px 0 0;font-size:14px">Tips: hold inne og dra en spiller over en annen (benk ↔ bane) for å bytte.</p><h2>På banen (${on.length} av ${CS(m)})</h2><div class="grid">${on.map(p=>TILE(p,"on")).join("")}</div><h2>Benk (${bn.length})</h2><div class="grid">${bn.map(p=>TILE(p,"bn")).join("")}</div>`;
  h+=`<h2>Registrerte hendelser</h2>`+(m.events.length?`<ul class="tl live">${m.events.map((e,i)=>({e,i})).reverse().map(({e,i})=>`<li class="${isG(e.e)?"g":KIND[e.e]}"><time>${fmt(e.t)}</time><b class="code ${KIND[e.e]}">${esc(T(e.e).c)}</b><span>${esc(pn(m,e.p))}<em>${esc(T(e.e).n)}</em></span><button class="btn dg" data-a="dele" data-v="${i}" aria-label="Slett hendelse">Slett</button></li>`).join("")}</ul>`:'<div class="card muted">Ingen hendelser ennå. Trykk på en spiller for å registrere.</div>');
  h+=(m.subs&&m.subs.length?`<h2>Bytter</h2><ul class="tl live">${m.subs.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<li class="sub"><time>${fmt(x.t)}</time><b class="code">⇄</b><span>${esc(pn(m,x.o))} ut<em>${esc(pn(m,x.i))} inn</em></span><button class="btn dg" data-a="dels" data-v="${i}">Slett</button></li>`).join("")}</ul>`:"");
  if(swp){const L=(arr,k,c)=>arr.map(p=>`<button class="ev ${c===p.id?"g":""}" data-a="${k}" data-v="${p.id}"><b>${esc(p.no||"–")}</b><span>${esc(p.name)}</span></button>`).join("")||'<span class="muted">Ingen</span>';
@@ -257,7 +259,7 @@ document.addEventListener("click",ev=>{
  else if(a==="delp"){db.players=db.players.filter(p=>p.id!==v);pick=null;stp=null;save()}
  else if(a==="pk"){if(pick.has(v)){pick.delete(v);stp.delete(v)}else pick.add(v)}
  else if(a==="st"){if(stp.has(v))stp.delete(v);else{stp.add(v);pick.add(v)}}
- else if(a==="start"){db.match={id:"m"+Date.now(),opp:(document.getElementById("opp")||{}).value||opp,date:new Date().toLocaleDateString("nb-NO"),squad:db.players.filter(p=>pick.has(p.id)),events:[],elapsed:0,running:false,startedAt:0,phase:"pre",marks:{},len:(mlen=mlen||db.lastLen||20),starters:[...stp],subs:[]};opp="";pick=null;stp=null;db.lastLen=db.match.len;save()}
+ else if(a==="start"){db.match={id:"m"+Date.now(),opp:(document.getElementById("opp")||{}).value||opp,date:new Date().toLocaleDateString("nb-NO"),squad:db.players.filter(p=>pick.has(p.id)),events:[],elapsed:0,running:false,startedAt:0,phase:"pre",marks:{},len:(mlen=mlen||db.lastLen||20),on:(mon||cs(mlen)),starters:[...stp],subs:[]};opp="";pick=null;stp=null;mon=null;db.lastLen=db.match.len;save()}
  else if(a==="clock"){if(m.running){m.elapsed=cur(m);m.running=false}else{m.startedAt=Date.now();m.running=true}save()}
  else if(a==="sel"){sel=v}
  else if(a==="close"){sel=null}
@@ -332,7 +334,8 @@ if(t.dataset.mt){const tm=t.dataset.mt,um=t.dataset.mu;
  op.then(({error})=>{if(error){toast("Feil: "+error.message);t.checked=!t.checked;return}
   if(t.checked)members.push({team_id:tm,user_id:um});else members=members.filter(x=>!(x.team_id===tm&&x.user_id===um));toast("Tilgang oppdatert")});return}
 if(t.dataset.uid){adm({action:"setRole",id:t.dataset.uid,role:t.value}).then(()=>{umsg={t:"ok",x:"Rolle oppdatert."};return loadUsers()}).catch(x=>{umsg={t:"err",x:x.message};return loadUsers()});return}
-if(t.id==="mt"){mlen=+t.value;R();return}
+if(t.id==="mt"){mlen=+t.value;mon=null;R();return}
+if(t.id==="mo"){mon=+t.value;R();return}
 if(t.id==="rsel"){rep=t.value;R();return}
  if(t.dataset.eid){const d=db.evs.find(x=>x.id===t.dataset.eid);if(!d)return;const f=t.dataset.f;
   if(f==="g")d.g=t.checked;else if(f==="k")d.k=t.value;else{const v=t.value.trim();if(!v){t.value=d[f];return}d[f]=v}save();toast("Lagret")}});
@@ -423,7 +426,7 @@ async function openTeam(id,goMatch){
  db=(data&&data.data&&Object.keys(data.data).length)?data.data:{players:[],match:null,history:[]};
  if(!db.players)db.players=[];if(!db.history)db.history=[];
  norm();
- sel=null;pick=null;stp=null;rep=null;agg=null;dlg=null;swp=null;arm=false;rview="one";opp="";mlen=null;
+ sel=null;pick=null;stp=null;rep=null;agg=null;dlg=null;swp=null;arm=false;rview="one";opp="";mlen=null;mon=null;
  if(goMatch)tab=(db.match||db.players.length)?"match":"players";
  try{localStorage.setItem("hb-last-team",id)}catch(e){}
  R()}
